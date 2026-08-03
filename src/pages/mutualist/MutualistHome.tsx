@@ -1,0 +1,130 @@
+import { useParams, Link } from 'react-router-dom';
+import { MessageSquare, FileText, History, Bot, ArrowRight, Sparkles } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/auth';
+import { useMutuelleContext } from '@/lib/useMutuelleContext';
+import { MutualistNav } from './MutualistNav';
+import { Card, CardBody } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { PageLoader } from '@/components/ui/Feedback';
+import { useEffect, useState } from 'react';
+import type { DocumentItem } from '@/lib/types';
+
+export function MutualistHome() {
+  const { slug } = useParams();
+  const { user, profile } = useAuth();
+  const { mutuelle, subState, loading } = useMutuelleContext();
+  const [recentDocs, setRecentDocs] = useState<DocumentItem[]>([]);
+  const [convCount, setConvCount] = useState(0);
+
+  useEffect(() => {
+    if (!profile?.mutuelle_id) return;
+    (async () => {
+      const [d, c] = await Promise.all([
+        supabase.from('documents').select('*, category:categories(*)').eq('mutuelle_id', profile.mutuelle_id).eq('status', 'published').order('created_at', { ascending: false }).limit(3),
+        supabase.from('conversations').select('id', { count: 'exact', head: true }).eq('mutuelle_id', profile.mutuelle_id).eq('user_id', profile.id),
+      ]);
+      setRecentDocs((d.data as DocumentItem[]) ?? []);
+      setConvCount(c.count ?? 0);
+    })();
+  }, [profile?.mutuelle_id, profile?.id]);
+
+  if (loading) return <MutualistNav><PageLoader label="Chargement…" /></MutualistNav>;
+
+  return (
+    <MutualistNav>
+      <div className="mb-6">
+        <h1 className="font-display font-extrabold text-2xl text-ink-900">
+          Bonjour{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}
+        </h1>
+        <p className="mt-1 text-sm text-ink-500">{mutuelle?.name ?? 'Votre mutuelle'} — bienvenue dans votre espace.</p>
+      </div>
+
+      {/* CTA */}
+      <Card className="mb-6 overflow-hidden relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-600 to-brand-800" />
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 right-0 h-40 w-40 bg-white rounded-full blur-3xl" />
+        </div>
+        <CardBody className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="text-white">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold mb-3">
+              <Sparkles size={12} /> Assistant IA
+            </div>
+            <h2 className="font-display font-extrabold text-xl">Posez une question à l'IA</h2>
+            <p className="mt-1 text-sm text-brand-50 max-w-md">Obtenez une réponse instantanée à partir des documents de votre mutuelle.</p>
+          </div>
+          <Link to={`/m/${slug}/chat`}>
+            <Button className="bg-white text-brand-700 hover:bg-brand-50" rightIcon={<ArrowRight size={18} />}>Demarrer</Button>
+          </Link>
+        </CardBody>
+      </Card>
+
+      <div className="grid sm:grid-cols-3 gap-4 mb-6">
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-brand-50 flex items-center justify-center"><Bot size={18} className="text-brand-600" /></div>
+            <div>
+              <p className="text-sm text-ink-500">Statut IA</p>
+              {subState ? <Badge tone={subState.blocked ? 'danger' : 'success'} dot>{subState.blocked ? 'Suspendu' : 'Disponible'}</Badge> : <Badge tone="neutral">—</Badge>}
+            </div>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-accent-50 flex items-center justify-center"><FileText size={18} className="text-accent-600" /></div>
+            <div>
+              <p className="text-sm text-ink-500">Documents</p>
+              <p className="font-display font-bold text-lg text-ink-900">{recentDocs.length}+</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-ink-100 flex items-center justify-center"><History size={18} className="text-ink-600" /></div>
+            <div>
+              <p className="text-sm text-ink-500">Mes conversations</p>
+              <p className="font-display font-bold text-lg text-ink-900">{convCount}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Card>
+          <div className="flex items-center justify-between p-4 border-b border-ink-100">
+            <h3 className="font-semibold text-ink-900">Documents récents</h3>
+            <Link to={`/m/${slug}/documents`} className="text-sm font-semibold text-brand-600 hover:text-brand-700">Voir tout</Link>
+          </div>
+          {recentDocs.length === 0 ? (
+            <p className="p-6 text-sm text-ink-400 text-center">Aucun document publié.</p>
+          ) : (
+            <div className="divide-y divide-ink-100">
+              {recentDocs.map((doc) => (
+                <div key={doc.id} className="flex items-center gap-3 p-3.5">
+                  <FileText size={18} className="text-ink-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink-900 truncate">{doc.title}</p>
+                    <p className="text-xs text-ink-400">{doc.category?.name ?? 'Sans catégorie'}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          <div className="h-12 w-12 rounded-xl bg-brand-50 flex items-center justify-center mb-4">
+            <MessageSquare size={22} className="text-brand-600" />
+          </div>
+          <h3 className="font-display font-semibold text-lg text-ink-900">Besoin d'une réponse rapide ?</h3>
+          <p className="mt-1 text-sm text-ink-500">L'IA répond à partir des documents publiés par votre mutuelle.</p>
+          <Link to={`/m/${slug}/chat`} className="inline-block mt-4">
+            <Button leftIcon={<MessageSquare size={16} />}>Poser une question</Button>
+          </Link>
+        </Card>
+      </div>
+    </MutualistNav>
+  );
+}
