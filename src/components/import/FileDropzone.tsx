@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/Button';
 type FileDropzoneProps = {
   file: File | null;
   onFileSelect: (file: File | null) => void;
+  acceptedFormats?: string[];
+  maxFileSize?: number;
 };
 
-export function FileDropzone({ file, onFileSelect }: FileDropzoneProps) {
+export function FileDropzone({ file, onFileSelect, acceptedFormats = ['.xlsx', '.xls', '.csv'], maxFileSize }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectFile = (files: FileList | null) => {
@@ -33,7 +35,7 @@ export function FileDropzone({ file, onFileSelect }: FileDropzoneProps) {
         ref={inputRef}
         className="sr-only"
         type="file"
-        accept=".xlsx,.xls,.csv"
+        accept={acceptedFormats.join(',')}
         onChange={handleChange}
       />
 
@@ -56,7 +58,8 @@ export function FileDropzone({ file, onFileSelect }: FileDropzoneProps) {
             <Upload size={20} />
           </div>
           <p className="font-semibold text-ink-900">Déposez votre fichier ici</p>
-          <p className="mt-1 text-sm text-ink-400">Formats acceptés : Excel (.xlsx, .xls) ou CSV</p>
+          <p className="mt-1 text-sm text-ink-400">Formats acceptés : {acceptedFormats.join(', ')}</p>
+          {maxFileSize && <p className="mt-1 text-xs text-ink-400">Taille maximale : {Math.floor(maxFileSize / (1024 * 1024))} Mo</p>}
           <Button className="mt-4" variant="secondary" onClick={() => inputRef.current?.click()}>
             Choisir un fichier
           </Button>

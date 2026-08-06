@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { EmptyState, PageLoader } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { ImportWizard } from '@/components/import/ImportWizard';
+import { mutualistImportDefinition } from '@/lib/import-definitions/mutualistImportDefinition';
 import { formatDate } from '@/lib/subscription';
 import { roleLabel, type UserRole, type Profile } from '@/lib/types';
 
@@ -166,6 +167,7 @@ export function MutuelleAdminMembers() {
         importType="members"
         acceptedFormats={['.xlsx', '.csv']}
         steps={['Sélection', 'Prévisualisation', 'Validation', 'Import', 'Résultat']}
+        definition={mutualistImportDefinition}
       />
     </div>
   );
