@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Users, Plus, Search, Mail, Ban, CheckCircle2 } from 'lucide-react';
+import { Users, Plus, Search, Mail, Ban, CheckCircle2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/ui/StatCard';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { EmptyState, PageLoader } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
+import { ImportWizard } from '@/components/import/ImportWizard';
 import { formatDate } from '@/lib/subscription';
 import { roleLabel, type UserRole, type Profile } from '@/lib/types';
 
@@ -20,6 +21,7 @@ export function MutuelleAdminMembers() {
   const [members, setMembers] = useState<Profile[]>([]);
   const [query, setQuery] = useState('');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'mutualist' as UserRole });
   const [saving, setSaving] = useState(false);
 
@@ -83,7 +85,12 @@ export function MutuelleAdminMembers() {
       <PageHeader
         title="Membres"
         description="Gérez les mutualistes et agents de votre mutuelle."
-        action={<Button leftIcon={<Plus size={18} />} onClick={() => setInviteOpen(true)}>Ajouter un membre</Button>}
+        action={
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" leftIcon={<Upload size={18} />} onClick={() => setImportOpen(true)}>Importer</Button>
+            <Button leftIcon={<Plus size={18} />} onClick={() => setInviteOpen(true)}>Ajouter un membre</Button>
+          </div>
+        }
       />
 
       <Card className="mb-4 p-4">
@@ -150,6 +157,16 @@ export function MutuelleAdminMembers() {
           </div>
         </div>
       </Modal>
+
+      <ImportWizard
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Importer des mutualistes"
+        description="Sélectionnez un fichier Excel ou CSV pour commencer l’import."
+        importType="members"
+        acceptedFormats={['.xlsx', '.csv']}
+        steps={['Sélection', 'Prévisualisation', 'Validation', 'Import', 'Résultat']}
+      />
     </div>
   );
 }
