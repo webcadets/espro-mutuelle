@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
-import type { ImportReadResult } from '@/types/import';
+import { supabase } from '@/lib/supabase';
+import type { ImportReadResult, ImportRecord, ImportRow, ImportSubmissionResult } from '@/types/import';
 
 export class ImportFileReadError extends Error {}
 
@@ -31,4 +32,22 @@ export async function readImportFile(file: File): Promise<ImportReadResult> {
   if (rows.length === 0) throw new ImportFileReadError('Le fichier ne contient aucune ligne à prévisualiser.');
 
   return { headers, rows };
+}
+
+export async function submitValidatedImport<T extends ImportRecord>(
+  functionName: string,
+  rows: ImportRow<T>[],
+  comment?: string,
+): Promise<ImportSubmissionResult> {
+  const { data, error } = await supabase.functions.invoke<ImportSubmissionResult>(functionName, {
+    body: {
+      rows: rows.map(({ sourceRowNumber, values }) => ({ sourceRowNumber, values })),
+      comment: comment?.trim() || undefined,
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Le serveur n’a retourné aucun résultat d’import.');
+
+  return data;
 }

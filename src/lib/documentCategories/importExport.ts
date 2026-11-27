@@ -41,7 +41,7 @@ export function exportCSV(categories: DocumentCategory[], filename = 'categories
   const csv = [
     headers.join(';'),
     ...rows.map((r) =>
-      headers.map((h) => `"${String((r as Record<string, unknown>)[h] ?? '').replace(/"/g, '""')}"`).join(';'),
+      headers.map((h) => `"${String(r[h as keyof ImportRow] ?? '').replace(/"/g, '""')}"`).join(';'),
     ),
   ].join('\n');
   downloadBlob('\uFEFF' + csv, filename, 'text/csv;charset=utf-8');

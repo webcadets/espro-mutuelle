@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Users, CreditCard, Activity, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Building2, Users, CreditCard, TrendingUp, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { PageHeader } from '@/components/ui/StatCard';
 import { StatCard } from '@/components/ui/StatCard';

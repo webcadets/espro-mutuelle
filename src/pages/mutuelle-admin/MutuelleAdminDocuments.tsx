@@ -15,6 +15,7 @@ import { EmptyState, PageLoader } from '@/components/ui/Feedback';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/subscription';
 import type { DocumentItem, Category, DocumentStatus } from '@/lib/types';
+import { slugify } from '@/lib/documentCategories';
 
 const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt';
 
@@ -37,14 +38,40 @@ export function MutuelleAdminDocuments() {
   const mutuelleId = profile?.mutuelle_id;
 
   const load = useCallback(async () => {
-    if (!mutuelleId) return;
+    if (!mutuelleId) {
+      setDocuments([]);
+      setCategories([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [d, c] = await Promise.all([
-      supabase.from('documents').select('*, category:categories(*)').eq('mutuelle_id', mutuelleId).order('created_at', { ascending: false }),
-      supabase.from('categories').select('*').eq('mutuelle_id', mutuelleId).order('name'),
+      supabase.from('documents').select('*, category:document_categories!documents_category_id_fkey(*)').eq('mutuelle_id', mutuelleId).order('created_at', { ascending: false }),
+      supabase.from('document_categories').select('*').eq('mutuelle_id', mutuelleId).order('name'),
     ]);
-    setDocuments((d.data as DocumentItem[]) ?? []);
-    setCategories((c.data as Category[]) ?? []);
+
+    if (d.error) {
+      toast.push({
+        tone: 'error',
+        title: 'Erreur de chargement',
+        message: 'Impossible de charger les documents.',
+      });
+      setDocuments([]);
+    } else {
+      setDocuments((d.data as DocumentItem[]) ?? []);
+    }
+
+    if (c.error) {
+      toast.push({
+        tone: 'error',
+        title: 'Erreur de chargement',
+        message: 'Impossible de charger les catégories.',
+      });
+      setCategories([]);
+    } else {
+      setCategories((c.data as Category[]) ?? []);
+    }
+
     setLoading(false);
   }, [mutuelleId]);
 
@@ -58,7 +85,13 @@ export function MutuelleAdminDocuments() {
 
   const createCategory = async () => {
     if (!mutuelleId || !newCat.name.trim()) return;
-    const { error } = await supabase.from('categories').insert({ mutuelle_id: mutuelleId, name: newCat.name.trim(), description: newCat.description || null });
+    const { error } = await supabase.from('document_categories').insert({
+      mutuelle_id: mutuelleId,
+      name: newCat.name.trim(),
+      slug: slugify(newCat.name.trim()),
+      description: newCat.description || null,
+      is_system: false,
+    });
     if (error) toast.push({ tone: 'error', title: 'Erreur', message: error.message });
     else { toast.push({ tone: 'success', title: 'Catégorie créée' }); setCatModalOpen(false); setNewCat({ name: '', description: '' }); load(); }
   };

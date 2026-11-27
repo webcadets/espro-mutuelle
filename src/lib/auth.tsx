@@ -47,31 +47,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let awaitingPasswordRecovery = typeof window !== 'undefined' && (
+      window.location.hash.includes('type=recovery') ||
+      window.location.hash.includes('access_token=')
+    );
+
+    const finishProfileLoading = async (nextSession: Session | null) => {
+      if (nextSession?.user) {
+        await loadProfile(nextSession.user.id);
+      } else {
+        setProfile(null);
+      }
+      if (mounted && !awaitingPasswordRecovery) setLoading(false);
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (event === 'PASSWORD_RECOVERY') awaitingPasswordRecovery = false;
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+      setLoading(true);
+      finishProfileLoading(newSession);
+    });
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
       setSession(data.session);
       setUser(data.session?.user ?? null);
-      if (data.session?.user) {
-        loadProfile(data.session.user.id).finally(() => mounted && setLoading(false));
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      if (newSession?.user) {
-        setLoading(true);
-        (async () => {
-          await loadProfile(newSession.user.id);
-          setLoading(false);
-        })();
-      } else {
-        setProfile(null);
-        setLoading(false);
-      }
+      finishProfileLoading(data.session);
     });
 
     return () => {

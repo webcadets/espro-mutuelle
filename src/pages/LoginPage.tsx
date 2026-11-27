@@ -75,7 +75,14 @@ export function LoginPage() {
             <h1 className="font-display font-extrabold text-3xl text-ink-900">Connexion</h1>
             <p className="mt-2 text-ink-500">Accédez à votre espace Espro.</p>
 
-            <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              className="mt-8 space-y-4"
+              autoComplete="on"
+              data-lpignore="true"
+              data-1p-ignore
+              data-bwignore
+            >
               {error && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />

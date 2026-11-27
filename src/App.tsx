@@ -1,12 +1,14 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { authCallbackType, clearAuthCallbackHash } from '@/lib/supabase';
 import { ToastProvider } from '@/components/ui/Toast';
 import { PageLoader } from '@/components/ui/Feedback';
 import { AppShell } from '@/components/AppShell';
-import { MutualistLogin } from '@/pages/mutualist/MutualistLogin';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { ActivateAccountPage } from '@/pages/ActivateAccountPage';
 import { SetupPage } from '@/pages/SetupPage';
 import { DashboardRouter } from '@/pages/DashboardRouter';
 
@@ -27,6 +29,9 @@ import { MutualistHome } from '@/pages/mutualist/MutualistHome';
 import { MutualistChat } from '@/pages/mutualist/MutualistChat';
 import { MutualistDocuments } from '@/pages/mutualist/MutualistDocuments';
 import { MutualistHistory } from '@/pages/mutualist/MutualistHistory';
+import { MutualistResetPassword } from '@/pages/mutualist/MutualistResetPassword';
+import { supabase } from '@/lib/supabase';
+import type { Mutuelle } from '@/lib/types';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -41,6 +46,23 @@ function RequireRole({ roles, children }: { roles: string[]; children: React.Rea
   if (loading) return <PageLoader label="Vérification des accès…" />;
   if (!profile || !roles.includes(profile.role)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
+}
+
+function RootRoute() {
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (authCallbackType === 'invite' && !loading) {
+      clearAuthCallbackHash();
+    }
+  }, [loading]);
+
+  if (authCallbackType === 'invite') {
+    if (loading) return <PageLoader label="Activation de votre compte…" />;
+    if (user) return <Navigate to="/activate-account" replace />;
+  }
+
+  return <LandingPage />;
 }
 
 function AdminRoutes() {
@@ -81,24 +103,44 @@ function AppRoutes() {
   );
 }
 function MutualistChatRoute() {
-  const { user } = useAuth();
+  return <MutualistAccess><MutualistChat /></MutualistAccess>;
+}
 
-  if (!user) {
-    return <MutualistLogin />;
+function MutualistAccess({ children }: { children: React.ReactNode }) {
+  const { slug } = useParams();
+  const { profile, loading } = useAuth();
+  const [mutuelle, setMutuelle] = useState<Mutuelle | null>(null);
+  const [resolving, setResolving] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    if (!slug) return;
+    supabase.from('mutuelles').select('*').eq('custom_link_slug', slug).maybeSingle().then(({ data }) => {
+      if (active) {
+        setMutuelle((data as Mutuelle) ?? null);
+        setResolving(false);
+      }
+    });
+    return () => { active = false; };
+  }, [slug]);
+
+  if (loading || resolving) return <PageLoader label="Vérification des accès…" />;
+  if (!mutuelle) return <Navigate to="/login" replace />;
+  if (!profile || profile.role !== 'mutualist' || profile.mutuelle_id !== mutuelle.id || !profile.is_active) {
+    return <Navigate to={`/m/${slug}`} replace />;
   }
-
-  return <MutualistChat />;
+  return <>{children}</>;
 }
 
 function MutualistNavRoutes() {
   return (
-    <RequireAuth>
+    <MutualistAccess>
       <Routes>
         <Route path="home" element={<MutualistHome />} />
         <Route path="documents" element={<MutualistDocuments />} />
         <Route path="history" element={<MutualistHistory />} />
       </Routes>
-    </RequireAuth>
+    </MutualistAccess>
   );
 }
 
@@ -108,9 +150,10 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<RootRoute />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/activate-account" element={<RequireAuth><ActivateAccountPage /></RequireAuth>} />
             <Route path="/setup" element={<SetupPage />} />
             <Route path="/dashboard" element={<RequireAuth><DashboardRouter /></RequireAuth>} />
 
@@ -119,6 +162,7 @@ export default function App() {
 
             {/* Mutualiste — entry page is public, inner pages require auth */}
             <Route path="/m/:slug" element={<MutualistEntry />} />
+            <Route path="/m/:slug/reset-password" element={<MutualistResetPassword />} />
             <Route path="/m/:slug/chat" element={<MutualistChatRoute />} />
             <Route path="/m/:slug/*" element={<MutualistNavRoutes />} />
 

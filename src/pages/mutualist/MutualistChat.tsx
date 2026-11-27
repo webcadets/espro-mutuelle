@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Send, Bot, User, FileText, Plus, MessageSquare, AlertCircle, Sparkles } from 'lucide-react';
+import { Send, Bot, User, FileText, Plus, MessageSquare, AlertCircle, Sparkles, LogOut } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
-import { Logo } from '@/components/ui/Logo';
+import { MutualistBrandMark } from '@/components/mutualist/MutualistBrandMark';
+import { buildMutualistTheme } from '@/lib/branding/mutualistTheme';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { PageLoader, Spinner } from '@/components/ui/Feedback';
@@ -20,8 +21,9 @@ const SUGGESTIONS = [
 export function MutualistChat() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { user, profile, loading: authLoading } = useAuth();
-  const { mutuelle, subState } = useMutuelleContext();
+  const { user, profile, loading: authLoading, signOut } = useAuth();
+  const { mutuelle, subState, logoUrl } = useMutuelleContext();
+  const theme = buildMutualistTheme(mutuelle?.primary_color, mutuelle?.secondary_color);
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -30,7 +32,23 @@ export function MutualistChat() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      navigate(`/m/${slug ?? ''}`);
+    } catch (error) {
+      toast.push({
+        tone: 'error',
+        title: 'Déconnexion impossible',
+        message: (error as Error).message || 'Une erreur est survenue. Réessayez.',
+      });
+      setSigningOut(false);
+    }
+  };
 
   const loadConversations = useCallback(async () => {
     if (!profile?.mutuelle_id) return;
@@ -168,12 +186,7 @@ export function MutualistChat() {
     <div className="min-h-screen bg-ink-50 flex flex-col">
       <header className="h-16 glass border-b border-ink-200/70 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-20">
         <div className="flex items-center gap-3">
-          <Logo size="sm" />
-          {mutuelle && (
-            <span className="hidden sm:flex items-center gap-1.5 text-sm text-ink-500">
-              <span className="text-ink-300">·</span> {mutuelle.name}
-            </span>
-          )}
+          <MutualistBrandMark mutuelle={mutuelle} logoUrl={logoUrl} homeHref={`/m/${slug}/home`} />
         </div>
         <div className="flex items-center gap-2">
           {subState && <Badge tone={subState.tone === 'success' ? 'success' : subState.tone === 'warning' ? 'warning' : 'danger'} dot>{subState.label}</Badge>}
@@ -195,7 +208,8 @@ export function MutualistChat() {
                 <button
                   key={c.id}
                   onClick={() => setActive(c)}
-                  className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-left transition ${active?.id === c.id ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-left transition ${active?.id === c.id ? '' : 'text-ink-600 hover:bg-ink-50'}`}
+                  style={active?.id === c.id ? { backgroundColor: theme.primaryPale, color: theme.primary } : undefined}
                 >
                   <MessageSquare size={15} className="shrink-0 text-ink-400" />
                   <span className="truncate">{c.title}</span>
@@ -203,6 +217,15 @@ export function MutualistChat() {
               ))
             )}
           </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="m-3 mt-auto flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-600 hover:bg-ink-50 hover:text-ink-900 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <LogOut size={18} className="text-ink-400" />
+            {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+          </button>
         </aside>
 
         {/* Chat */}
@@ -224,8 +247,8 @@ export function MutualistChat() {
               <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 lg:px-8 py-6">
                 {messages.length === 0 ? (
                   <div className="max-w-2xl mx-auto text-center py-12">
-                    <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center mx-auto mb-5">
-                      <Bot size={30} className="text-white" />
+                    <div className="h-16 w-16 rounded-2xl flex items-center justify-center mx-auto mb-5" style={{ backgroundColor: theme.primaryStrong }}>
+                      <Bot size={30} style={{ color: theme.textOnPrimaryStrong }} />
                     </div>
                     <h1 className="font-display font-extrabold text-2xl text-ink-900">Posez votre question</h1>
                     <p className="mt-2 text-ink-500">L'IA répond à partir des documents de {mutuelle?.name ?? 'votre mutuelle'}.</p>
@@ -234,9 +257,9 @@ export function MutualistChat() {
                         <button
                           key={s}
                           onClick={() => send(s)}
-                          className="text-left p-4 rounded-xl bg-white border border-ink-200 hover:border-brand-300 hover:shadow-card transition text-sm text-ink-700"
+                          className="text-left p-4 rounded-xl bg-white border border-ink-200 hover:shadow-card transition text-sm text-ink-700"
                         >
-                          <Sparkles size={16} className="text-brand-500 mb-2" />
+                          <Sparkles size={16} style={{ color: theme.primary }} className="mb-2" />
                           {s}
                         </button>
                       ))}
@@ -246,7 +269,10 @@ export function MutualistChat() {
                   <div className="max-w-3xl mx-auto space-y-5">
                     {messages.map((m) => (
                       <div key={m.id} className={`flex gap-3 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                        <div className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${m.role === 'user' ? 'bg-ink-100 text-ink-600' : 'bg-gradient-to-br from-brand-500 to-brand-700 text-white'}`}>
+                        <div
+                          className={`h-9 w-9 rounded-full flex items-center justify-center shrink-0 ${m.role === 'user' ? 'bg-ink-100 text-ink-600' : ''}`}
+                          style={m.role === 'user' ? undefined : { backgroundColor: theme.primaryStrong, color: theme.textOnPrimaryStrong }}
+                        >
                           {m.role === 'user' ? <User size={16} /> : <Bot size={16} />}
                         </div>
                         <div className={`max-w-[80%] rounded-2xl p-4 ${m.role === 'user' ? 'bg-ink-900 text-white' : 'bg-white border border-ink-200 text-ink-800'}`}>
@@ -256,7 +282,7 @@ export function MutualistChat() {
                               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400 mb-1.5">Sources</p>
                               <div className="flex flex-wrap gap-1.5">
                                 {m.sources.map((s: MessageSource, i: number) => (
-                                  <span key={i} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-medium">
+                                  <span key={i} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: theme.primaryPale, color: theme.primary }}>
                                     <FileText size={12} /> {s.document_title}
                                   </span>
                                 ))}
@@ -268,11 +294,11 @@ export function MutualistChat() {
                     ))}
                     {sending && (
                       <div className="flex gap-3">
-                        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: theme.primaryStrong, color: theme.textOnPrimaryStrong }}>
                           <Bot size={16} />
                         </div>
                         <div className="bg-white border border-ink-200 rounded-2xl p-4 flex items-center gap-2 text-ink-400">
-                          <Spinner size={16} className="text-brand-500" />
+                          <Spinner size={16} style={{ color: theme.primary }} />
                           <span className="text-sm">L'IA analyse les documents…</span>
                         </div>
                       </div>
@@ -293,9 +319,10 @@ export function MutualistChat() {
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
                     placeholder="Écrivez votre question…"
                     rows={1}
-                    className="flex-1 resize-none px-4 py-3 rounded-xl border border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 max-h-32"
+                    className="flex-1 resize-none px-4 py-3 rounded-xl border border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 max-h-32"
+                    style={{ '--tw-ring-color': `${theme.primary}4D` } as React.CSSProperties}
                   />
-                  <Button type="submit" size="lg" loading={sending} disabled={!input.trim()} aria-label="Envoyer">
+                  <Button type="submit" size="lg" loading={sending} disabled={!input.trim()} aria-label="Envoyer" style={{ backgroundColor: theme.primaryStrong, color: theme.textOnPrimaryStrong }}>
                     <Send size={18} />
                   </Button>
                 </form>

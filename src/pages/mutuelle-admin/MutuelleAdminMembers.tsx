@@ -73,6 +73,7 @@ export function MutuelleAdminMembers() {
   };
 
   const toggleActive = async (m: Profile) => {
+    if (m.role === 'mutualist' && m.is_active && !window.confirm('Désactiver l’accès de ce mutualiste ?')) return;
     const { error } = await supabase.from('profiles').update({ is_active: !m.is_active }).eq('id', m.id);
     if (error) toast.push({ tone: 'error', title: 'Erreur', message: error.message });
     else toast.push({ tone: 'success', title: m.is_active ? 'Membre désactivé' : 'Membre activé' });
@@ -123,10 +124,12 @@ export function MutuelleAdminMembers() {
                   <Badge tone={m.role === 'mutuelle_admin' ? 'brand' : m.role === 'support_agent' ? 'info' : 'neutral'}>
                     {roleLabel(m.role)}
                   </Badge>
-                  <Badge tone={m.is_active ? 'success' : 'danger'} dot>{m.is_active ? 'Actif' : 'Inactif'}</Badge>
-                  <Button variant="ghost" size="icon" onClick={() => toggleActive(m)} aria-label={m.is_active ? 'Désactiver' : 'Activer'}>
-                    {m.is_active ? <Ban size={16} className="text-red-500" /> : <CheckCircle2 size={16} className="text-emerald-600" />}
-                  </Button>
+                  <Badge tone={m.is_active ? 'success' : 'danger'} dot>{m.is_active ? 'Actif' : 'Désactivé'}</Badge>
+                  {m.role === 'mutualist' && (
+                    <Button variant="ghost" size="icon" onClick={() => toggleActive(m)} aria-label={m.is_active ? 'Désactiver' : 'Réactiver'}>
+                      {m.is_active ? <Ban size={16} className="text-red-500" /> : <CheckCircle2 size={16} className="text-emerald-600" />}
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
@@ -162,6 +165,8 @@ export function MutuelleAdminMembers() {
       <ImportWizard
         open={importOpen}
         onClose={() => setImportOpen(false)}
+        onComplete={load}
+        completeLabel="Voir les membres"
         title="Importer des mutualistes"
         description="Sélectionnez un fichier Excel ou CSV pour commencer l’import."
         importType="members"

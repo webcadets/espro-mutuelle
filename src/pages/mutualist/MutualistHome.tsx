@@ -3,6 +3,7 @@ import { MessageSquare, FileText, History, Bot, ArrowRight, Sparkles } from 'luc
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useMutuelleContext } from '@/lib/useMutuelleContext';
+import { buildMutualistTheme } from '@/lib/branding/mutualistTheme';
 import { MutualistNav } from './MutualistNav';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -13,8 +14,9 @@ import type { DocumentItem } from '@/lib/types';
 
 export function MutualistHome() {
   const { slug } = useParams();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   const { mutuelle, subState, loading } = useMutuelleContext();
+  const theme = buildMutualistTheme(mutuelle?.primary_color, mutuelle?.secondary_color);
   const [recentDocs, setRecentDocs] = useState<DocumentItem[]>([]);
   const [convCount, setConvCount] = useState(0);
 
@@ -43,20 +45,23 @@ export function MutualistHome() {
 
       {/* CTA */}
       <Card className="mb-6 overflow-hidden relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-600 to-brand-800" />
+        <div className="absolute inset-0" style={{ backgroundColor: theme.primaryStrong }} />
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-0 right-0 h-40 w-40 bg-white rounded-full blur-3xl" />
         </div>
         <CardBody className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="text-white">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold mb-3">
+          <div style={{ color: theme.textOnPrimaryStrong }}>
+            <div
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold mb-3"
+              style={{ backgroundColor: `${theme.textOnPrimaryStrong}26` }}
+            >
               <Sparkles size={12} /> Assistant IA
             </div>
             <h2 className="font-display font-extrabold text-xl">Posez une question à l'IA</h2>
-            <p className="mt-1 text-sm text-brand-50 max-w-md">Obtenez une réponse instantanée à partir des documents de votre mutuelle.</p>
+            <p className="mt-1 text-sm max-w-md opacity-90">Obtenez une réponse instantanée à partir des documents de votre mutuelle.</p>
           </div>
           <Link to={`/m/${slug}/chat`}>
-            <Button className="bg-white text-brand-700 hover:bg-brand-50" rightIcon={<ArrowRight size={18} />}>Demarrer</Button>
+            <Button style={{ backgroundColor: '#ffffff', color: theme.primaryStrong }} rightIcon={<ArrowRight size={18} />}>Demarrer</Button>
           </Link>
         </CardBody>
       </Card>
@@ -64,7 +69,7 @@ export function MutualistHome() {
       <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <Card className="p-5">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-brand-50 flex items-center justify-center"><Bot size={18} className="text-brand-600" /></div>
+            <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: theme.primaryPale }}><Bot size={18} style={{ color: theme.primary }} /></div>
             <div>
               <p className="text-sm text-ink-500">Statut IA</p>
               {subState ? <Badge tone={subState.blocked ? 'danger' : 'success'} dot>{subState.blocked ? 'Suspendu' : 'Disponible'}</Badge> : <Badge tone="neutral">—</Badge>}
@@ -73,7 +78,7 @@ export function MutualistHome() {
         </Card>
         <Card className="p-5">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-accent-50 flex items-center justify-center"><FileText size={18} className="text-accent-600" /></div>
+            <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: theme.secondaryPale }}><FileText size={18} style={{ color: theme.secondary }} /></div>
             <div>
               <p className="text-sm text-ink-500">Documents</p>
               <p className="font-display font-bold text-lg text-ink-900">{recentDocs.length}+</p>
@@ -95,7 +100,7 @@ export function MutualistHome() {
         <Card>
           <div className="flex items-center justify-between p-4 border-b border-ink-100">
             <h3 className="font-semibold text-ink-900">Documents récents</h3>
-            <Link to={`/m/${slug}/documents`} className="text-sm font-semibold text-brand-600 hover:text-brand-700">Voir tout</Link>
+            <Link to={`/m/${slug}/documents`} className="text-sm font-semibold hover:opacity-80" style={{ color: theme.primary }}>Voir tout</Link>
           </div>
           {recentDocs.length === 0 ? (
             <p className="p-6 text-sm text-ink-400 text-center">Aucun document publié.</p>
@@ -115,13 +120,13 @@ export function MutualistHome() {
         </Card>
 
         <Card className="p-6">
-          <div className="h-12 w-12 rounded-xl bg-brand-50 flex items-center justify-center mb-4">
-            <MessageSquare size={22} className="text-brand-600" />
+          <div className="h-12 w-12 rounded-xl flex items-center justify-center mb-4" style={{ backgroundColor: theme.primaryPale }}>
+            <MessageSquare size={22} style={{ color: theme.primary }} />
           </div>
           <h3 className="font-display font-semibold text-lg text-ink-900">Besoin d'une réponse rapide ?</h3>
           <p className="mt-1 text-sm text-ink-500">L'IA répond à partir des documents publiés par votre mutuelle.</p>
           <Link to={`/m/${slug}/chat`} className="inline-block mt-4">
-            <Button leftIcon={<MessageSquare size={16} />}>Poser une question</Button>
+            <Button style={{ backgroundColor: theme.primaryStrong, color: theme.textOnPrimaryStrong }} leftIcon={<MessageSquare size={16} />}>Poser une question</Button>
           </Link>
         </Card>
       </div>

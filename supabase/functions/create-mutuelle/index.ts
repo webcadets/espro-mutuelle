@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +12,33 @@ interface CreateMutuelleRequest {
   slug: string;
   custom_link_slug: string;
   email: string;
+}
+
+async function rollbackMutuelleProvision(
+  supabase: SupabaseClient,
+  mutuelleId: string,
+) {
+  const { error: subscriptionDeleteError } = await supabase
+    .from("subscriptions")
+    .delete()
+    .eq("mutuelle_id", mutuelleId);
+
+  if (subscriptionDeleteError) {
+    console.error("create-mutuelle subscription rollback failed", {
+      message: subscriptionDeleteError.message,
+    });
+  }
+
+  const { error: mutuelleDeleteError } = await supabase
+    .from("mutuelles")
+    .delete()
+    .eq("id", mutuelleId);
+
+  if (mutuelleDeleteError) {
+    console.error("create-mutuelle mutuelle rollback failed", {
+      message: mutuelleDeleteError.message,
+    });
+  }
 }
 
 Deno.serve(async (req) => {
@@ -148,20 +175,35 @@ Deno.serve(async (req) => {
           );
         }
     
-        // Mise à jour du profil
-        const { error: profileError } = await supabase
+        // Mise à jour et vérification du profil administrateur.
+        const { data: updatedProfiles, error: profileError } = await supabase
           .from("profiles")
           .update({
             mutuelle_id: mutuelle.id,
             role: "mutuelle_admin",
             is_active: true,
           })
-          .eq("id", user.id);
+          .eq("id", user.id)
+          .select("id, mutuelle_id, role, is_active");
+
+        const updatedProfile = updatedProfiles?.[0];
+        const profileIsLinked =
+          updatedProfiles?.length === 1 &&
+          updatedProfile?.id === user.id &&
+          updatedProfile.mutuelle_id === mutuelle.id &&
+          updatedProfile.role === "mutuelle_admin" &&
+          updatedProfile.is_active === true;
     
-        if (profileError) {
+        if (profileError || !profileIsLinked) {
+          console.error("create-mutuelle profile linking failed", {
+            message: profileError?.message,
+            updatedProfileCount: updatedProfiles?.length ?? 0,
+          });
+          await rollbackMutuelleProvision(supabase, mutuelle.id);
+
           return new Response(
             JSON.stringify({
-              error: profileError.message,
+              error: "Impossible de rattacher l'administrateur à la mutuelle.",
             }),
             {
               status: 500,
@@ -206,6 +248,11 @@ Deno.serve(async (req) => {
           });
     
         if (subError) {
+          console.error("create-mutuelle subscription creation failed", {
+            message: subError.message,
+          });
+          await rollbackMutuelleProvision(supabase, mutuelle.id);
+
           return new Response(
             JSON.stringify({
               error: subError.message,
@@ -248,4 +295,4 @@ Deno.serve(async (req) => {
           }
         );
       }
-    }); 
+    });

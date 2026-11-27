@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, Users, MessageSquare, CreditCard, Upload, Plus, ExternalLink, Clock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/lib/auth';
 import { useMutuelleContext } from '@/lib/useMutuelleContext';
 import { PageHeader, StatCard } from '@/components/ui/StatCard';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
@@ -13,7 +12,6 @@ import { formatDate, formatFCFA } from '@/lib/subscription';
 import type { ActivityLog } from '@/lib/types';
 
 export function MutuelleAdminDashboard() {
-  const { profile } = useAuth();
   const { mutuelle, subState, subscription } = useMutuelleContext();
   const [loading, setLoading] = useState(true);
   const [counts, setCounts] = useState({ documents: 0, members: 0, conversations: 0 });

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, Loader2, Shield } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
 import { Button } from '@/components/ui/Button';
-import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 
 export function SetupPage() {

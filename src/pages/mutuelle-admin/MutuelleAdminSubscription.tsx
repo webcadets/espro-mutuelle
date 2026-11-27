@@ -8,13 +8,13 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { formatFCFA, formatDate, computeSubscriptionState } from '@/lib/subscription';
+import { formatFCFA, formatDate } from '@/lib/subscription';
 import { PLAN_PRICING, TRIAL_DAYS, MONTHLY_GRACE_DAYS, type Payment, type SubscriptionPlan } from '@/lib/types';
 
 export function MutuelleAdminSubscription() {
   const { profile } = useAuth();
   const toast = useToast();
-  const { mutuelle, subscription, subState, refresh } = useMutuelleContext();
+  const { subscription, subState, refresh } = useMutuelleContext();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [switching, setSwitching] = useState(false);
 

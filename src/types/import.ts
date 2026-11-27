@@ -24,6 +24,7 @@ export type ImportColumnDefinition<T extends ImportRecord> = {
 export type ImportDefinition<T extends ImportRecord> = {
   columns: ImportColumnDefinition<T>[];
   duplicateKey?: Extract<keyof T, string>;
+  submitRows?: (rows: ImportRow<T>[], comment?: string) => Promise<ImportSubmissionResult>;
 };
 
 export type ImportReadResult = {
@@ -49,4 +50,16 @@ export type ImportValidationResult<T extends ImportRecord> = {
   rows: ImportRow<T>[];
   fileErrors: ImportFileError[];
   summary: ImportSummary;
+};
+
+export type ImportSubmissionError = {
+  sourceRowNumber: number;
+  message: string;
+};
+
+export type ImportSubmissionResult = {
+  created: number;
+  skipped: number;
+  failed: number;
+  errors: ImportSubmissionError[];
 };

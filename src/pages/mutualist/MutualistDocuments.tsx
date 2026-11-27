@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { FileText, Search, Download, FolderTree } from 'lucide-react';
 import { supabase, STORAGE_BUCKET } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
+import { useMutuelleContext } from '@/lib/useMutuelleContext';
+import { buildMutualistTheme } from '@/lib/branding/mutualistTheme';
 import { MutualistNav } from './MutualistNav';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -13,6 +15,8 @@ import type { DocumentItem, Category } from '@/lib/types';
 
 export function MutualistDocuments() {
   const { profile } = useAuth();
+  const { mutuelle } = useMutuelleContext();
+  const theme = buildMutualistTheme(mutuelle?.primary_color, mutuelle?.secondary_color);
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -59,7 +63,8 @@ export function MutualistDocuments() {
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             onClick={() => setCatFilter('all')}
-            className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${catFilter === 'all' ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50'}`}
+            className="px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition"
+            style={catFilter === 'all' ? { backgroundColor: theme.primaryPale, color: theme.primary } : undefined}
           >
             <FolderTree size={14} className="inline mr-1" /> Toutes
           </button>
@@ -67,7 +72,8 @@ export function MutualistDocuments() {
             <button
               key={c.id}
               onClick={() => setCatFilter(c.id)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${catFilter === c.id ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50'}`}
+              className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${catFilter === c.id ? '' : 'text-ink-600 hover:bg-ink-50'}`}
+              style={catFilter === c.id ? { backgroundColor: theme.primaryPale, color: theme.primary } : undefined}
             >
               {c.name}
             </button>
@@ -82,8 +88,8 @@ export function MutualistDocuments() {
           {filtered.map((doc) => (
             <Card key={doc.id} hover className="p-5 flex flex-col">
               <div className="flex items-start gap-3">
-                <div className="h-11 w-11 rounded-xl bg-brand-50 flex items-center justify-center shrink-0">
-                  <FileText size={20} className="text-brand-600" />
+                <div className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: theme.primaryPale }}>
+                  <FileText size={20} style={{ color: theme.primary }} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink-900 truncate">{doc.title}</p>
@@ -97,7 +103,8 @@ export function MutualistDocuments() {
               )}
               <button
                 onClick={() => download(doc)}
-                className="mt-4 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 transition"
+                className="mt-4 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition"
+                style={{ backgroundColor: theme.primaryPale, color: theme.primary }}
               >
                 <Download size={15} /> Télécharger
               </button>

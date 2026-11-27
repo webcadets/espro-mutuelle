@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Look up the user by email via admin API
-    const { data: listData, error: listErr } = await supabase.auth.admin.listUsers();
+    const { data: listData } = await supabase.auth.admin.listUsers();
     const existingUser = listData?.users?.find(
       (x) => (x.email ?? "").toLowerCase() === email,
     );
