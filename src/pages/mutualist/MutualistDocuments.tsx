@@ -26,6 +26,11 @@ export function MutualistDocuments() {
 
   useEffect(() => {
     if (!profile?.mutuelle_id) return;
+    console.log('DIAGNOSTIC MUTUALISTE :', {
+  profileId: profile?.id,
+  role: profile?.role,
+  mutuelleId: profile?.mutuelle_id,
+});
     (async () => {
       const [d, c] = await Promise.all([
         supabase.from('documents').select('*, category:document_categories!documents_category_id_fkey(*)').eq('mutuelle_id', profile.mutuelle_id).eq('status', 'published').order('created_at', { ascending: false }),
@@ -36,7 +41,11 @@ export function MutualistDocuments() {
       setLoading(false);
     })();
   }, [profile?.mutuelle_id]);
-
+console.log('DIAGNOSTIC MUTUALISTE :', {
+  profileId: profile?.id,
+  role: profile?.role,
+  mutuelleId: profile?.mutuelle_id,
+});
   const filtered = documents.filter((d) => {
     const matchesQuery = d.title.toLowerCase().includes(query.toLowerCase());
     const matchesCat = catFilter === 'all' || d.category_id === catFilter;
