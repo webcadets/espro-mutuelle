@@ -28,8 +28,8 @@ export function MutualistDocuments() {
     if (!profile?.mutuelle_id) return;
     (async () => {
       const [d, c] = await Promise.all([
-        supabase.from('documents').select('*, category:categories(*)').eq('mutuelle_id', profile.mutuelle_id).eq('status', 'published').order('created_at', { ascending: false }),
-        supabase.from('categories').select('*').eq('mutuelle_id', profile.mutuelle_id).order('name'),
+        supabase.from('documents').select('*, category:document_categories!documents_category_id_fkey(*)').eq('mutuelle_id', profile.mutuelle_id).eq('status', 'published').order('created_at', { ascending: false }),
+        supabase.from('document_categories').select('*').eq('mutuelle_id', profile.mutuelle_id).order('name'),
       ]);
       setDocuments((d.data as DocumentItem[]) ?? []);
       setCategories((c.data as Category[]) ?? []);
