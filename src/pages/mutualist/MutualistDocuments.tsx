@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { FileText, Search, FolderTree, MessageCircle } from 'lucide-react';
+import { FileText, Search, FolderTree } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useMutuelleContext } from '@/lib/useMutuelleContext';
@@ -16,6 +16,7 @@ import type { DocumentItem, Category } from '@/lib/types';
 export function MutualistDocuments() {
   const { profile } = useAuth();
   const { mutuelle } = useMutuelleContext();
+
   const theme = buildMutualistTheme(
     mutuelle?.primary_color,
     mutuelle?.secondary_color
@@ -79,17 +80,19 @@ export function MutualistDocuments() {
         <h1 className="font-display font-extrabold text-2xl text-ink-900">
           Documents
         </h1>
+
         <p className="mt-1 text-sm text-ink-500">
-          Consultez les documents publiés par votre mutuelle.
-          Pour obtenir des informations sur leur contenu,
-          posez vos questions à l'assistant IA.
+          Retrouvez ici les documents de référence publiés par votre mutuelle.
+          Ils constituent les sources documentaires de votre assistant IA.
+          Vous pouvez poser toutes vos questions depuis la rubrique
+          « Question à l'IA ».
         </p>
       </div>
 
       <Card className="mb-4 p-4 grid sm:grid-cols-2 gap-3">
         <Input
           leftIcon={<Search size={18} />}
-          placeholder="Rechercher…"
+          placeholder="Rechercher un document…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -140,13 +143,17 @@ export function MutualistDocuments() {
           <EmptyState
             icon={<FileText size={24} />}
             title="Aucun document"
-            description="Votre mutuelle n'a pas encore publié de document."
+            description={
+              documents.length === 0
+                ? "Votre mutuelle n'a pas encore publié de document."
+                : "Aucun document ne correspond à votre recherche."
+            }
           />
         </Card>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((doc) => (
-            <Card key={doc.id} hover className="p-5 flex flex-col">
+            <Card key={doc.id} className="p-5 flex flex-col">
               <div className="flex items-start gap-3">
                 <div
                   className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
@@ -159,10 +166,11 @@ export function MutualistDocuments() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-ink-900 truncate">
+                  <p className="font-semibold text-ink-900">
                     {doc.title}
                   </p>
-                  <p className="text-xs text-ink-400 mt-0.5">
+
+                  <p className="text-xs text-ink-400 mt-1">
                     {doc.category?.name ?? 'Sans catégorie'} ·{' '}
                     {formatDate(doc.created_at)}
                   </p>
@@ -182,43 +190,6 @@ export function MutualistDocuments() {
           ))}
         </div>
       )}
-
-      <Card className="mt-6 p-5">
-        <div className="flex items-start gap-3">
-          <div
-            className="h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: theme.primaryPale }}
-          >
-            <MessageCircle
-              size={21}
-              style={{ color: theme.primary }}
-            />
-          </div>
-
-          <div className="flex-1">
-            <h2 className="font-semibold text-ink-900">
-              Besoin d'une information ?
-            </h2>
-            <p className="text-sm text-ink-500 mt-1">
-              Interrogez l'assistant IA sur le règlement intérieur,
-              les statuts, les procédures et les autres documents
-              publiés par votre mutuelle.
-            </p>
-
-            <a
-              href="../chat"
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition"
-              style={{
-                backgroundColor: theme.primary,
-                color: '#ffffff',
-              }}
-            >
-              <MessageCircle size={16} />
-              Poser une question à l'IA
-            </a>
-          </div>
-        </div>
-      </Card>
     </MutualistNav>
   );
 }
