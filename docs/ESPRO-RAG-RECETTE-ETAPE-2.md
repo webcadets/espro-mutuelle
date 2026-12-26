@@ -1,6 +1,8 @@
 # ESPRO — Recette approfondie des modèles IA (étape 2)
 Date : 26 décembre 2026, heure de Douala (UTC+1). Branche de développement : feat/espro-rag-finalisation.
-Verdict : 7/8 scénarios réussis ; étape non validée pour la production. Le scénario 5 reste non concluant après une relance ciblée.
+Verdict historique du premier passage : 7/8 scénarios réussis ; étape non validée pour la production. Le scénario 5 était non concluant après une relance ciblée.
+
+**Mise à jour (26 décembre 2026) :** après validation des nouvelles règles métier, le scénario 5 (emprunt 10 % sur 10 mensualités) a réussi en appel réel, soit 8/8 scénarios initiaux. Le scénario supplémentaire d'épargne capitalisée a révélé un écart de calcul GLM, malgré cinq tests déterministes locaux réussis. Voir [règles financières, preuves des retests et limites](ESPRO-REGLES-FINANCIERES.md). Les observations historiques ci-dessous sont conservées ; aucune validation de production ni étape 3 lancée.
 
 ## Périmètre et autorisation
 Projet Supabase mutuelle, organisation Ngue Services (plan free confirmé par API et tableau de bord). Aucun accès/écriture aux tables métier, aucun envoi de document réel, aucune migration ni modification d'ai-chat. Fonction indépendante espro-ai-test temporairement redéployée avec JWT activé, code aléatoire vérifié par empreinte SHA-256 et expiration absolue, garde d'usage en mémoire (non garantie distribuée). Les codes et empreintes temporaires ne sont pas conservés dans GitHub. RAG_CHAT_ENABLED=false, modèles attendus vérifiés par la fonction avant les appels. Neutralisation immédiate après les essais.
