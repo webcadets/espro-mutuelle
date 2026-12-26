@@ -29,3 +29,6 @@ npm run build
 node --test --test-concurrency=1 .\tests\document-recette.test.mjs
 ```
 Le propriétaire transmet la sortie ; corriger les échecs, répéter la recette, puis vérifier indexation/pgvector dans un espace isolé. Aucun déploiement, aucune modification de la production et aucun appel aux modèles IA dans cette session. Étape 3 toujours ouverte, étape 4 non lancée.
+
+## Résultats réels Windows — recette documentaire
+Première exécution sur 4aef34d : 17 réussites, 2 échecs (page blanche et image sur page avec texte), 2 ignorés, 29,943 s. Correction PDF commit 90fb51bd037d8dbc860d527b22e36dd659e6517c : détection stricte de page blanche, OCR des images intégrées, déduplication textuelle simple. Deuxième exécution sur 90fb51b : compilation TypeScript réussie, 19 réussites, 0 échec, 2 ignorés (DOC et PPT anciens), 11,450 s. Résultats issus des journaux PowerShell transmis par le propriétaire. OCR réel PNG/JPG/PDF validé sur fixtures synthétiques. Le gain de durée observé ne constitue pas un benchmark contrôlé (cache OCR possible). Restent les fixtures DOC/PPT, la vectorisation et l'indexation isolées, les doublons, la réindexation, l'isolation inter-mutuelle et l'hébergement. Étape 3 ouverte ; aucune modification de production ni lancement de l'étape 4.
