@@ -18,3 +18,10 @@ Le document publié déclenche une tâche Supabase. Le worker Node.js récupère
 Node 22+ : node --test tests/espro-rag.test.mjs (Node 22 peut nécessiter --experimental-strip-types). Ces tests couvrent découpage, validation vectorielle et validation des références, non le pipeline réel. Compiler le frontend/worker et vérifier Deno et PostgreSQL en recette. La réponse est limitée à la question courante, sans mémoire conversationnelle transmise au modèle; les références désignent des fragments, pas des pages garanties. Seuil initial 0,35 à calibrer sur corpus fictif.
 
 Les dépendances d’extraction sont reprises du projet local et doivent être installées et auditées avant déploiement. Limites de traitement : fichier 25 Mio, 1000 fragments, bail de 30 minutes; tester les fichiers volumineux. Le OCR de PDF mixtes est à améliorer : un PDF contenant du texte peut comporter des pages scannées non extraites.
+
+### Résultats de vérification du 26 décembre 2026
+- Sept tests unitaires réussis sous Node 24.24.0.
+- Installation des dépendances et compilation TypeScript du worker réussies.
+- Démarrage local avec configuration fictive : /health 200, appel sans secret 401, appel authentifié avec indexation désactivée 503.
+- Extraction des fichiers synthétiques TXT et CSV réussie.
+- Aucun appel Supabase/Cloudflare réel. Compilation frontend complète, migrations et tests de bout en bout encore nécessaires.
