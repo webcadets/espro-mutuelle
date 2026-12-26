@@ -1,6 +1,6 @@
 # ESPRO — mise en service de l’IA documentaire
 
-Cette branche est une proposition de reprise, non un déploiement. Les migrations et les appels à Cloudflare ne sont pas exécutés sur la production. Les documents réels ne doivent être envoyés au prestataire qu’après autorisation explicite, vérification contractuelle et confidentialité.
+Cette branche est une proposition de reprise, non un déploiement. Les migrations et l'intégration du chatbot ne sont pas déployées en production. Une fonction indépendante de recette a exécuté deux appels Cloudflare avec du texte fictif, puis a été désactivée. Les documents réels ne doivent être envoyés au prestataire qu’après autorisation explicite, vérification contractuelle et confidentialité.
 
 ## Architecture
 Le document publié déclenche une tâche Supabase. Le worker Node.js récupère une tâche avec un bail de 30 minutes, extrait le texte (PDF, OCR, Office, CSV, TXT, images), découpe, vectorise avec BGE-M3 (1024 dimensions), puis enregistre les fragments et le statut dans une transaction. L’échec est visible, la relance est manuelle. Le chat authentifié recherche exclusivement les fragments publiés et indexés de la mutuelle du profil connecté, puis envoie les passages sélectionnés au modèle de conversation et affiche leurs extraits. Une citation identifiée n’est pas une garantie que chaque affirmation du modèle est vraie : validation humaine nécessaire.
@@ -24,4 +24,12 @@ Les dépendances d’extraction sont reprises du projet local et doivent être i
 - Installation des dépendances et compilation TypeScript du worker réussies.
 - Démarrage local avec configuration fictive : /health 200, appel sans secret 401, appel authentifié avec indexation désactivée 503.
 - Extraction des fichiers synthétiques TXT et CSV réussie.
-- Aucun appel Supabase/Cloudflare réel. Compilation frontend complète, migrations et tests de bout en bout encore nécessaires.
+- Lors de cette première recette locale, aucun appel Supabase/Cloudflare réel. Voir la recette des modèles ci-dessous.
+
+### Recette réelle Cloudflare via Supabase — 26 décembre 2026
+- Offre Cloudflare Workers Free confirmée dans le tableau de bord (10 000 neurones/jour), organisation Supabase plan free. Le tableau de consommation indiquait 0/10 000 avant et immédiatement après les appels; la télémétrie peut être différée, ce relevé ne prouve pas une consommation nulle.
+- Les cinq paramètres attendus ont été vérifiés à l'exécution sans divulgation de leurs valeurs sensibles : compte présent, jeton présent, BGE-M3 et GLM-4.7-Flash conformes, RAG_CHAT_ENABLED=false.
+- Fonction de recette indépendante `espro-ai-test` : JWT activé, code temporaire vérifié par empreinte SHA-256 et expiration; aucune lecture/écriture de données métier. Quatre vérifications locales simulées réussies (accès refusé, méthode refusée, réponse valide, vecteur invalide).
+- Appel sans code temporaire : HTTP 403. Appel autorisé : HTTP 200; réponse embeddings Cloudflare HTTP 200, 1024 valeurs numériques finies et vecteur non nul; réponse chat HTTP 200 contenant le montant fictif attendu (12 000 FCFA). Deux appels d'inférence réels au total, avec texte fixe fictif (aucun document réel).
+- Fonction temporaire neutralisée (version 2), vérification HTTP 410. La fonction existante `ai-chat` version 40 n'a pas été remplacée. Aucun changement SQL ni traitement de dossiers réels, aucune offre payante activée.
+- Restent à valider : pipeline d'indexation de bout en bout avec fichiers fictifs, extraction de tous les formats, isolation réelle des mutuelles et mise en service du worker sur un hébergement gratuit adapté. Historique de migrations réel contrôlé : seules les 9 migrations de base sont répertoriées; les tables de fondation RAG existent, la migration pipeline reste absente. Réconcilier avant migration de production.
