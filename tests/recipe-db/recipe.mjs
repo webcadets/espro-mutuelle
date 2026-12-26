@@ -49,4 +49,22 @@ check(rejected,'self role escalation rejected');
 rejected=false;try{await query('select public.rag_claim_job()')}catch{rejected=true}
 check(rejected,'authenticated cannot claim service job');
 await db.exec('reset role');
+
+await db.exec('reset role');
+const target=claim.document_id;
+await db.query("update public.documents set status='published' where id=$1",[target]);
+const pending=await query("select id from public.document_ingestion_jobs where document_id=$1 and status='pending'",[target]);
+check(pending.length===1,'republish queues exactly one job');
+await db.query("update public.documents set title='Titre modifié' where id=$1",[target]);
+check((await query("select id from public.document_ingestion_jobs where document_id=$1 and status='pending'",[target])).length===1,'metadata update does not duplicate job');
+const next=(await query('select public.rag_claim_job($1) job',[pending[0].id]))[0].job;
+const payload=JSON.stringify([{index:0,content:'nouveau contenu fictif',embedding:Array(1024).fill(.2),metadata:{embedding_model:'synthetic'}}]);
+check((await query('select public.rag_finish_job($1,$2,$3,$4::jsonb) ok',[next.job_id,claim.lease_token,'new',payload]))[0].ok===false,'old lease cannot finalize new job');
+check((await query('select public.rag_finish_job($1,$2,$3,$4::jsonb) ok',[next.job_id,next.lease_token,'new',payload]))[0].ok===true,'republished document indexed');
+const chunks=await query('select content from public.document_chunks where document_id=$1',[target]);
+check(chunks.length===1 && chunks[0].content==='nouveau contenu fictif','no stale or duplicate fragments');
+await db.exec("set role authenticated; select set_config('request.jwt.claim.sub','"+v+"',false),set_config('request.jwt.claim.role','authenticated',false)");
+rejected=false;try{await query('select * from public.match_document_chunks($1,$2::extensions.vector,8,0.35)',[a,vec])}catch{rejected=true}
+check(rejected,'authenticated cannot invoke privileged vector search');
+await db.exec('reset role');
 await db.close();
