@@ -95,7 +95,7 @@ export function MutualistChat() {
 
   const send = async (text: string) => {
     const content = text.trim();
-    if (!content || sending || blocked || !profile?.mutuelle_id) return;
+    if (!content || content.length > 2000 || sending || blocked || !profile?.mutuelle_id) return;
 
     let conv = active;
     if (!conv) {
@@ -125,12 +125,15 @@ export function MutualistChat() {
     setSending(true);
 
     try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Session expirée. Reconnectez-vous.');
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
       const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
         },
         body: JSON.stringify({ question: content, mutuelle_id: profile.mutuelle_id, conversation_id: conv.id }),
       });
@@ -282,9 +285,10 @@ export function MutualistChat() {
                               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400 mb-1.5">Sources</p>
                               <div className="flex flex-wrap gap-1.5">
                                 {m.sources.map((s: MessageSource, i: number) => (
-                                  <span key={i} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium" style={{ backgroundColor: theme.primaryPale, color: theme.primary }}>
-                                    <FileText size={12} /> {s.document_title}
-                                  </span>
+                                  <details key={i} className="w-full px-2 py-1 rounded-lg text-xs" style={{ backgroundColor: theme.primaryPale, color: theme.primary }}>
+                                    <summary className="cursor-pointer font-medium"><FileText size={12} className="inline" /> [{s.source_number ?? i + 1}] {s.document_title}{typeof s.chunk_index === 'number' ? ` · Fragment ${s.chunk_index + 1}` : ''}</summary>
+                                    <p className="mt-2 whitespace-pre-wrap text-ink-700">{s.excerpt}</p>
+                                  </details>
                                 ))}
                               </div>
                             </div>
@@ -298,7 +302,7 @@ export function MutualistChat() {
                           <Bot size={16} />
                         </div>
                         <div className="bg-white border border-ink-200 rounded-2xl p-4 flex items-center gap-2 text-ink-400">
-                          <Spinner size={16} style={{ color: theme.primary }} />
+                          <span style={{ color: theme.primary }}><Spinner size={16} /></span>
                           <span className="text-sm">L'IA analyse les documents…</span>
                         </div>
                       </div>
@@ -318,6 +322,7 @@ export function MutualistChat() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
                     placeholder="Écrivez votre question…"
+                    maxLength={2000}
                     rows={1}
                     className="flex-1 resize-none px-4 py-3 rounded-xl border border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-2 max-h-32"
                     style={{ '--tw-ring-color': `${theme.primary}4D` } as React.CSSProperties}

@@ -93,6 +93,9 @@ export interface DocumentItem {
   created_at: string;
   updated_at: string;
   category?: Category | null;
+  ingestion_status?: "pending" | "processing" | "completed" | "failed" | "skipped";
+  ingestion_error?: string | null;
+  indexed_at?: string | null;
 }
 
 export interface Conversation {
@@ -108,6 +111,8 @@ export interface MessageSource {
   document_id: string;
   document_title: string;
   excerpt: string;
+  source_number?: number;
+  chunk_index?: number;
 }
 
 export interface Message {

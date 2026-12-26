@@ -1,0 +1,36 @@
+{
+  "name": "espro-document-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@mdgate/ppt": "^0.6.26",
+    "@supabase/supabase-js": "^2.57.4",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "mammoth": "^1.13.0",
+    "officeparser": "8.4.1",
+    "openai": "^4.80.0",
+    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0",
+    "word-extractor": "^1.0.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/word-extractor": "^1.0.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

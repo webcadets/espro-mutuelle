@@ -17,7 +17,8 @@ import { formatDate } from '@/lib/subscription';
 import type { DocumentItem, Category, DocumentStatus } from '@/lib/types';
 import { slugify } from '@/lib/documentCategories';
 
-const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.txt';
+const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.csv,.ppt,.pptx';
+const INDEX_LABELS: Record<string, string> = { pending: 'En attente', processing: 'Indexation en cours', completed: 'Indexé', failed: 'Échec', skipped: 'Non indexé' };
 
 export function MutuelleAdminDocuments() {
   const { profile } = useAuth();
@@ -101,6 +102,11 @@ export function MutuelleAdminDocuments() {
       toast.push({ tone: 'error', title: 'Titre et fichier requis' });
       return;
     }
+    const extension = '.' + (file.name.split('.').pop() ?? '').toLowerCase();
+    if (!ACCEPTED.split(',').includes(extension) || file.size === 0 || file.size > 25 * 1024 * 1024) {
+      toast.push({ tone: 'error', title: 'Format non pris en charge, fichier vide ou supérieur à 25 Mio.' });
+      return;
+    }
     setUploading(true);
     const ext = file.name.split('.').pop();
     const path = `${mutuelleId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -151,7 +157,19 @@ export function MutuelleAdminDocuments() {
 
   const toggleStatus = async (doc: DocumentItem) => {
     const next: DocumentStatus = doc.status === 'published' ? 'archived' : 'published';
-    await supabase.from('documents').update({ status: next }).eq('id', doc.id);
+    const { error } = await supabase.from('documents').update({ status: next }).eq('id', doc.id);
+    if (error) { toast.push({ tone: 'error', title: 'Modification impossible', message: error.message }); return; }
+    setMenuOpen(null);
+    load();
+  };
+
+  const retryIndex = async (doc: DocumentItem) => {
+    const { data, error } = await supabase.rpc('rag_retry_document', { p_document_id: doc.id });
+    if (error || data !== true) {
+      toast.push({ tone: 'error', title: 'Relance impossible', message: 'Vérifiez le statut et vos droits.' });
+    } else {
+      toast.push({ tone: 'success', title: 'Document remis en attente' });
+    }
     setMenuOpen(null);
     load();
   };
@@ -164,7 +182,8 @@ export function MutuelleAdminDocuments() {
         title="Documents"
         description="Uploadez et organisez les documents de votre mutuelle."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={load}>Actualiser</Button>
             <Button variant="outline" leftIcon={<FolderTree size={16} />} onClick={() => setCatModalOpen(true)}>Catégories</Button>
             <Button leftIcon={<Upload size={16} />} onClick={() => setUploadOpen(true)}>Ajouter</Button>
           </div>
@@ -200,6 +219,7 @@ export function MutuelleAdminDocuments() {
                     <p className="text-xs text-ink-400 truncate">
                       {doc.category?.name ?? 'Sans catégorie'} · {doc.file_type ?? 'fichier'} · {formatDate(doc.created_at)}
                     </p>
+                    <p className="text-xs mt-1 text-ink-600">IA : {doc.status !== 'published' ? 'Non publié' : INDEX_LABELS[doc.ingestion_status ?? ''] ?? 'État inconnu'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -219,6 +239,7 @@ export function MutuelleAdminDocuments() {
                         <div className="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-card-lg border border-ink-200 z-20 animate-fade-in overflow-hidden">
                           <button onClick={() => downloadDoc(doc)} className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-ink-700 hover:bg-ink-50"><Download size={14} /> Télécharger</button>
                           <button onClick={() => toggleStatus(doc)} className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-ink-700 hover:bg-ink-50"><Edit3 size={14} /> {doc.status === 'published' ? 'Archiver' : 'Publier'}</button>
+                          {doc.status === "published" && doc.ingestion_status === "failed" && <button onClick={() => retryIndex(doc)} className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-ink-700 hover:bg-ink-50">Relancer l’indexation</button>}
                           <button onClick={() => deleteDoc(doc)} className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-600 hover:bg-red-50"><Trash2 size={14} /> Supprimer</button>
                         </div>
                       </>
