@@ -19,7 +19,7 @@ function estimateTokens(text: string): number {
 }
 
 function isResolutionHeading(text: string): boolean {
-  return /(?:PREMIERE|DEUXIEME|TROISIEME|QUATRIEME|CINQUIEME|SIXIEME|SEPTIEME|HUITIEME|NEUVIEME|DIXIEME|ONZIEME|DOUZIEME|TREIZIEME|QUATORZIEME|QUINZIEME|SEIZIEME|DIX[- ]SEPTIEME|DIX[- ]HUITIEME|DIX[- ]NEUVIEME|VINGT(?:[- ]ET[- ]UNIEME)?)[\s-]*RESOLUTION/i.test(text);
+  return /(?:PREMIERE|DEUXIEME|TROISIEME|QUATRIEME|CINQUIEME|SIXIEME|SEPTIEME|HUITIEME|NEUVIEME|DIXIEME|ONZIEME|DOUZIEME|TREIZIEME|QUATORZIEME|QUINZIEME|SEIZIEME|DIX[- ]SEPTIEME|DIX[- ]HUITIEME|DIX[- ]NEUVIEME|VINGT(?:[- ]ET[- ]UNIEME)?)[\s-]*RESOLUTION/i.test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
 }
 
 function splitLongUnit(text: string, maxChars: number): string[] {
@@ -30,7 +30,8 @@ function splitLongUnit(text: string, maxChars: number): string[] {
     let cut = remaining.lastIndexOf("\n", maxChars);
 
     if (cut < maxChars * 0.5) {
-      cut = remaining.lastIndexOf(". ", maxChars);
+      const sentence = remaining.lastIndexOf(". ", maxChars - 1);
+      cut = sentence < 0 ? -1 : sentence + 1;
     }
 
     if (cut < maxChars * 0.5) {
@@ -39,6 +40,8 @@ function splitLongUnit(text: string, maxChars: number): string[] {
 
     if (cut < maxChars * 0.5) {
       cut = maxChars;
+      // Do not split a UTF-16 surrogate pair.
+      if (/[\uD800-\uDBFF]/.test(remaining.charAt(cut - 1))) cut--;
     }
 
     parts.push(remaining.slice(0, cut).trim());
