@@ -26,7 +26,7 @@ export async function extractPowerPoint(
   }
 
   const ast = await parseOffice(buffer);
-  const text = ast.toText().trim();
+  const text = (await ast.to("text")).value.trim();
 
   if (!text) {
     throw new Error(
