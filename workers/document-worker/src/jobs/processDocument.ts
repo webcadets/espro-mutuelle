@@ -31,7 +31,7 @@ export async function processDocument(jobId: string | null = null) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const checksum = createHash("sha256").update(buffer).digest("hex");
     stage = "extraction";
-    const extraction = await extractDocument(buffer, job.file_path.split("/").pop() || "document", file.type);
+    const extraction = await extractDocument(buffer, job.file_path.split("/").pop() || "document");
     stage = "découpage";
     const chunks = chunkDocument(extraction.text);
     if (!chunks.length || chunks.length > config.maxChunks) throw new Error("chunk limit");

@@ -17,8 +17,7 @@ const legacyWordExtractor = new WordExtractor();
 
 export async function extractDocument(
   buffer: Buffer,
-  fileName: string,
-  mimeType?: string
+  fileName: string
 ): Promise<DocumentExtractionResult> {
   if (!buffer || buffer.length === 0) {
     throw new Error("Le document est vide.");

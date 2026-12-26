@@ -1,0 +1,2 @@
+# Recette SQL isolée du RAG
+Node 24, `npm ci` puis `npm test` depuis ce dossier. PostgreSQL embarqué avec pgvector; les fonctions minimales Auth et Storage sont simulées. Les 11 migrations sont lues depuis le dépôt. Aucun réseau Supabase, identifiant réel ou document réel. Ce test ne reproduit pas GoTrue, PostgREST, Storage HTTP, la concurrence multiclient, ni la configuration réelle des droits en production. Il ne remplace donc pas la recette sur un projet Supabase dédié.

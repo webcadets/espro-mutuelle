@@ -302,7 +302,7 @@ export function MutualistChat() {
                           <Bot size={16} />
                         </div>
                         <div className="bg-white border border-ink-200 rounded-2xl p-4 flex items-center gap-2 text-ink-400">
-                          <Spinner size={16} style={{ color: theme.primary }} />
+                          <span style={{ color: theme.primary }}><Spinner size={16} /></span>
                           <span className="text-sm">L'IA analyse les documents…</span>
                         </div>
                       </div>
