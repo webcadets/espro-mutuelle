@@ -32,9 +32,12 @@ export async function generateEmbedding(
     encoding_format: "float",
   });
 
+  if (response.data.length !== 1 || response.data[0]?.index !== 0) {
+    throw new Error("Réponse vectorielle individuelle invalide.");
+  }
   const result = response.data[0];
 
-  if (!result || result.embedding.length !== EXPECTED_DIMENSIONS || !result.embedding.every(Number.isFinite) || !result.embedding.some(n => n !== 0)) {
+  if (!result || !Array.isArray(result.embedding) || result.embedding.length !== EXPECTED_DIMENSIONS || !result.embedding.every(Number.isFinite) || !result.embedding.some(n => n !== 0)) {
     throw new Error(
       `L'embedding retourné ne possède pas les ${EXPECTED_DIMENSIONS} dimensions attendues.`,
     );
@@ -73,7 +76,7 @@ export async function generateEmbeddings(
     const ordered = [...response.data].sort((a,b) => a.index - b.index);
     if (ordered.some((item,i) => item.index !== i)) throw new Error("Ordre des embeddings invalide.");
     const batchResults: EmbeddingResult[] = ordered.map((item) => {
-      if (item.embedding.length !== EXPECTED_DIMENSIONS || !item.embedding.every(Number.isFinite) || !item.embedding.some(n => n !== 0)) {
+      if (!Array.isArray(item.embedding) || item.embedding.length !== EXPECTED_DIMENSIONS || !item.embedding.every(Number.isFinite) || !item.embedding.some(n => n !== 0)) {
         throw new Error(
           `Un embedding ne possède pas les ${EXPECTED_DIMENSIONS} dimensions attendues.`,
         );
